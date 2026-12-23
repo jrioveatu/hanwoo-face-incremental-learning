@@ -21,7 +21,7 @@ This repository contains the code for the experiments in the revised manuscript.
 
 ## Runtime and private inputs
 
-The initial embedding and incremental experiments used Python 3.12.13, PyTorch 2.11.0, CUDA 12.8, and an NVIDIA GeForce RTX 5080. Install the packages in `requirements.txt` in a compatible Python environment.
+The experiments reported in the manuscript used Python 3.12.13, PyTorch 2.11.0, CUDA 12.8, and an NVIDIA GeForce RTX 5080. The pinned `requirements.txt` lists the latest packages checked on 2026-12-23 in a separate Python 3.12 CPU environment. Saved-checkpoint evaluation and statistical analysis ran in that environment; full GPU training was not repeated. Rank-1 matched the manuscript environment, while Macro-F1 and Macro-AP shifted slightly under the newer CPU stack. Use the manuscript software environment when exact reported values are required.
 
 The prepared source directory must contain `manifests/identification_crop_manifest.csv` and `representative_view_crosswalk_gate/base_memory_representative3_crosswalk.csv` and `representative3_crosswalk.csv`. The data-view directory must contain `train`, `val`, `test`, `representative_view`, `incremental_pool`, `incremental_test`, and `corss-session robustness test`. The last spelling is the directory name used by the experiment code. Paths recorded in manifests and crosswalks must resolve on the running machine.
 
@@ -144,8 +144,8 @@ python $replayScript nts --output $replay
 $evening = Join-Path $repo 'experiments/noon-evening-evaluation'
 $env:HANWOO_REPLAY_OUTPUT = $replay
 $env:HANWOO_EVENING_OUTPUT = Join-Path $outputs 'section34_evening_metrics_20261219'
-python (Join-Path $evening 'calculate_section34_evening_metrics_20261219.py')
-python (Join-Path $evening 'summarize_section34_evening_metrics_20261219.py')
+python (Join-Path $evening 'calculate_evening_metrics.py')
+python (Join-Path $evening 'summarize_evening_metrics.py')
 ```
 
 ## 5. Supplementary experiments and statistics
@@ -171,3 +171,5 @@ foreach ($arm in 'arcface','arcface_supcon','arcface_proto') {
 python (Join-Path $initial 'evaluate_initial_checkpoint.py') --checkpoint (Join-Path $env:LOO_BASE_DIR 'best.pt') --manifest $manifest --gallery full_train --output (Join-Path $outputs 'initial_evaluation/s2_full')
 python (Join-Path $repo 'analysis/statistical-tests/analyze.py')
 ```
+
+The statistical output includes Bonferroni-adjusted simultaneous 95% paired-t intervals for the ten registration-order AIA comparisons and an exploratory two-sided exact sign-flip test over the four matched noon/evening Macro-AP values.

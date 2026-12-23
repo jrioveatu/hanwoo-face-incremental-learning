@@ -104,7 +104,7 @@ def main() -> None:
         }
         label = "True-ID cosine" if metric == "true_id_cosine_mean" else "Similarity margin"
         lines.append(f"| {label} | {d.mean():.4f} | {ci[0]:.4f} ~ {ci[1]:.4f} | {p:.6f} |")
-    lines += ["", "Inputs: `per_seed_metrics.json`, `per_cattle_scores.csv`, and `per_query_scores.csv`. Inference and scoring: `calculate_section34_evening_metrics_20261219.py`. Summary and tests: `summarize_section34_evening_metrics_20261219.py`.", ""]
+    lines += ["", "Inputs: `per_seed_metrics.json`, `per_cattle_scores.csv`, and `per_query_scores.csv`. Inference and scoring: `calculate_evening_metrics.py`. Summary and tests: `summarize_evening_metrics.py`.", ""]
     (OUT / "summary.json").write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
     (OUT / "summary.md").write_text("\n".join(lines), encoding="utf-8")
     print("\n".join(lines))

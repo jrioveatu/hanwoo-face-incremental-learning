@@ -147,6 +147,20 @@ def bootstrap_ci(differences: np.ndarray, *seed_parts: object) -> list[float]:
     return [float(x) for x in np.quantile(means, [0.025, 0.975])]
 
 
+def bonferroni_simultaneous_ci(differences: np.ndarray, pair_count: int) -> list[float]:
+    """Return a 95% familywise paired-t interval over one metric's condition pairs."""
+    differences = np.asarray(differences, dtype=float)
+    if differences.size != len(SEEDS) or pair_count < 1:
+        raise ValueError("Expected four matched seeds and at least one comparison")
+    mean = float(differences.mean())
+    sd = float(differences.std(ddof=1))
+    if sd == 0:
+        return [mean, mean]
+    sem = sd / math.sqrt(differences.size)
+    critical = float(stats.t.ppf(1 - ALPHA / (2 * pair_count), differences.size - 1))
+    return [mean - critical * sem, mean + critical * sem]
+
+
 def cow_pair(data: dict, family: str, a: str, b: str, group: str) -> dict:
     first = data[family][a]
     second = data[family][b]
@@ -296,12 +310,17 @@ def process_tests(data: dict) -> tuple[list[dict], list[dict]]:
                 d = values[:, ia] - values[:, ib]
                 sign = paired_signflip(d, family, metric_name, names[ia], names[ib])
                 t = stats.ttest_rel(values[:, ia], values[:, ib])
-                family_pairs.append({
+                record = {
                     "family": family, "metric": metric_name, "a": names[ia], "b": names[ib],
                     "mean_seed_difference_pp": float(d.mean()), "p_exact_seed": sign["p"],
                     "p_t_raw": float(t.pvalue) if np.isfinite(t.pvalue) else None,
                     "n_seeds": len(SEEDS),
-                })
+                }
+                if family == "registration_order" and metric_key == "AIA":
+                    pair_count = math.comb(len(names), 2)
+                    record["bonferroni_simultaneous_95_ci_pp"] = bonferroni_simultaneous_ci(d, pair_count)
+                    record["simultaneous_ci_pair_count"] = pair_count
+                family_pairs.append(record)
             adjusted_exact = holm([r["p_exact_seed"] for r in family_pairs])
             adjusted_t = holm([r["p_t_raw"] if r["p_t_raw"] is not None else 1.0 for r in family_pairs])
             for row, ep, tp in zip(family_pairs, adjusted_exact, adjusted_t):
@@ -475,6 +494,32 @@ def evening_cluster_test() -> dict:
     }
 
 
+def evening_macro_ap_exact_test() -> dict:
+    """Compare noon and evening Macro-AP over the same four training seeds."""
+    default_dir = ROOT / "section34_evening_metrics_20261219"
+    path = Path(os.environ.get("HANWOO_EVENING_OUTPUT", str(default_dir))) / "per_seed_metrics.json"
+    rows = json.loads(path.read_text(encoding="utf-8"))
+    by_seed = {(int(row["seed"]), row["condition"]): float(row["macro_ap_pct"]) for row in rows}
+    expected = {(seed, condition) for seed in SEEDS for condition in ("Test", "Additional test")}
+    if set(by_seed) != expected:
+        raise ValueError(f"Unexpected noon/evening Macro-AP seed set: {path}")
+    noon = np.asarray([by_seed[seed, "Test"] for seed in SEEDS])
+    evening = np.asarray([by_seed[seed, "Additional test"] for seed in SEEDS])
+    differences = noon - evening
+    test = paired_signflip(differences, "evening", "Macro-AP")
+    if test["mode"] != "exact" or test["permutations"] != 2 ** len(SEEDS):
+        raise AssertionError("Expected enumeration of all four-seed sign flips")
+    return {
+        "metric": "Macro-AP", "unit": "percentage points", "seeds": list(SEEDS),
+        "interpretation": "exploratory; not specified in manuscript Methods 2.6.5",
+        "noon_by_seed": noon.tolist(), "evening_by_seed": evening.tolist(),
+        "paired_difference_by_seed": differences.tolist(),
+        "mean_paired_difference_pp": float(differences.mean()),
+        "p_two_sided_exact_signflip_unadjusted": test["p"],
+        "permutations": test["permutations"], "source": str(path),
+    }
+
+
 def main() -> None:
     data = load_data()
     cow = all_cow_tests(data)
@@ -482,6 +527,7 @@ def main() -> None:
     omni, process_pairs = process_tests(data)
     final_seed_pairs = seed_metric_pairs(data)
     evening = evening_cluster_test()
+    evening_macro_ap = evening_macro_ap_exact_test()
     interaction = chunk_budget_interaction(data)
     output = {
         "analysis": "manuscript statistical procedures applied to experiment outputs",
@@ -495,6 +541,7 @@ def main() -> None:
         "seed_process_pairs": process_pairs,
         "seed_final_metric_pairs": final_seed_pairs,
         "evening": evening,
+        "evening_macro_ap_exact": evening_macro_ap,
         "chunk_budget_interaction": interaction,
     }
     target = HERE / "results.json"
@@ -507,6 +554,8 @@ def main() -> None:
     print("macro-F1 cluster significant", sum(r["significant_0_05"] for r in macro_f1), "/", len(macro_f1))
     print("final-metric seed pairs significant", sum(r["significant_0_05"] for r in final_seed_pairs), "/", len(final_seed_pairs))
     print("evening Macro-F1", evening["mean_paired_drop_pp"], evening["p_cattle_cluster_swap_240000"])
+    print("evening Macro-AP exact", evening_macro_ap["mean_paired_difference_pp"],
+          evening_macro_ap["p_two_sided_exact_signflip_unadjusted"])
     print("chunk budget interaction", interaction["mean_cattle_change_pp"], interaction["p_raw_cattle_signflip"])
 
 
