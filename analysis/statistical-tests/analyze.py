@@ -511,7 +511,7 @@ def evening_macro_ap_exact_test() -> dict:
         raise AssertionError("Expected enumeration of all four-seed sign flips")
     return {
         "metric": "Macro-AP", "unit": "percentage points", "seeds": list(SEEDS),
-        "interpretation": "exploratory; not specified in manuscript Methods 2.6.5",
+        "interpretation": "Exploratory paired comparison across four matched seeds",
         "noon_by_seed": noon.tolist(), "evening_by_seed": evening.tolist(),
         "paired_difference_by_seed": differences.tolist(),
         "mean_paired_difference_pp": float(differences.mean()),

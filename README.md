@@ -21,7 +21,7 @@ This repository contains the code for the experiments in the revised manuscript.
 
 ## Runtime and private inputs
 
-The experiments reported in the manuscript used Python 3.12.13, PyTorch 2.11.0, CUDA 12.8, and an NVIDIA GeForce RTX 5080. The pinned `requirements.txt` lists the latest packages checked on 2026-12-23 in a separate Python 3.12 CPU environment. Saved-checkpoint evaluation and statistical analysis ran in that environment; full GPU training was not repeated. Rank-1 matched the manuscript environment, while Macro-F1 and Macro-AP shifted slightly under the newer CPU stack. Use the manuscript software environment when exact reported values are required.
+The model training reported in the manuscript used Python 3.12.13, PyTorch 2.11.0 with CUDA 12.8, and an NVIDIA GeForce RTX 5080. The statistical analysis environment reported in the manuscript used Python 3.13.5, NumPy 2.1.3, SciPy 1.15.3, and statsmodels 0.14.4. `requirements-paper.txt` records the confirmed package versions for these separate Python environments. `requirements.txt` contains the current versions checked with saved-checkpoint evaluation and statistical analysis.
 
 The prepared source directory must contain `manifests/identification_crop_manifest.csv` and `representative_view_crosswalk_gate/base_memory_representative3_crosswalk.csv` and `representative3_crosswalk.csv`. The data-view directory must contain `train`, `val`, `test`, `representative_view`, `incremental_pool`, `incremental_test`, and `corss-session robustness test`. The last spelling is the directory name used by the experiment code. Paths recorded in manifests and crosswalks must resolve on the running machine.
 
