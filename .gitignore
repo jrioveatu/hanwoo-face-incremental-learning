@@ -1,0 +1,25 @@
+# Local environments, caches, private inputs, and outputs
+.venv/
+cache/
+outputs/
+private-data/
+**/__pycache__/
+*.py[cod]
+*.pt
+*.pth
+*.ckpt
+*.jpg
+*.jpeg
+*.png
+*.bmp
+*.webp
+*.xml
+data-preparation/detection-and-crops/detector_dataset/
+data-preparation/detection-and-crops/detector_runs/
+data-preparation/detection-and-crops/identification_dataset/
+data-preparation/detection-and-crops/manifests/
+data-preparation/detection-and-crops/representative_view_crosswalk_gate/
+data-preparation/detection-and-crops/audit/
+data-preparation/detection-and-crops/detector_eval_data/
+data-preparation/detection-and-crops/detector_eval_results/
+analysis/statistical-tests/results.json
